@@ -93,7 +93,7 @@ import GitHubSync from './automation/github-sync';
 import setupGitHubRoutes from './automation/github-routes';
 import { SecurityDashboard } from './security/securityDashboard';
 import { securityHeaders } from './security/securityHeaders';
-import { AdvancedRateLimiter } from './security/rateLimiter';
+import { rateLimit } from 'express-rate-limit';
 import { internalWriteAuth } from './middleware/internalWriteAuth';
 import setupSecurityRoutes from './security/security-routes';
 import { QualityDashboard } from './quality/qualityDashboard';
@@ -182,19 +182,18 @@ app.use(express.json({ limit: '6mb' }));
 //    src/security/securityHeaders.ts.
 app.use(securityHeaders);
 
-// 2) Global per-IP rate limiter. Default 1200 req/min/IP with a 60s window.
+// 2) Global per-IP rate limiter (express-rate-limit). Default 1200 req/min/IP with a 60s window.
 //    The recon measured a single multi-dashboard browser at ~270 req/min, and
 //    all LOCAL dashboards share one bucket (req.ip == 127.0.0.1, no trust
 //    proxy), so the headroom covers a power user with several tabs. External
 //    attackers each get their OWN per-IP bucket, so the flooding-defense value
 //    is unaffected by the generous localhost ceiling. Socket.IO + the canonical
-//    liveness probes are exempt (bypassed before the limiter). cleanup() runs
-//    every 5 min so the in-memory store can't leak; the timer is unref'd.
+//    liveness probes are exempt via `skip`. The built-in memory store expires
+//    entries on its own.
 const rateLimitEnabled = (process.env.RATE_LIMIT_ENABLED ?? 'true').toLowerCase() !== 'false';
 if (rateLimitEnabled) {
-  const rateLimiter = new AdvancedRateLimiter();
   // Parse defensively: a non-numeric / non-positive env value would otherwise
-  // yield NaN (perIp's `count >= NaN` is always false → limiting silently off)
+  // yield NaN (a NaN limit would silently switch limiting off)
   // or disable limiting, so fall back to the safe default instead.
   const parsePositive = (v: string | undefined, fallback: number): number => {
     const n = parseInt(v ?? '', 10);
@@ -202,19 +201,26 @@ if (rateLimitEnabled) {
   };
   const windowMs = parsePositive(process.env.RATE_LIMIT_WINDOW_MS, 60000);
   const maxRequests = parsePositive(process.env.RATE_LIMIT_MAX_REQUESTS, 1200);
-  const limiterMw = rateLimiter.perIp({ windowMs, maxRequests });
   // Exempt the persistent WebSocket transport and the two canonical liveness
-  // probes by BYPASSING the limiter entirely — perIp() has no skip path (a null
-  // key buckets under 'unknown'), so exemption must happen before it runs.
-  // NOTE: match the health probes EXACTLY, not by `/health` suffix — a suffix
-  // match let an attacker dodge the limiter with any `/x/health` path. The
+  // probes. Match the health probes EXACTLY, not by a `/health` suffix. The
   // per-subsystem health routes (/api/llm/health, …) are low-frequency and stay
   // rate-limited, which 1200/min easily accommodates.
   const EXEMPT_PATHS = new Set(['/health', '/api/health']);
   const isExempt = (p: string) => p.startsWith('/socket.io') || EXEMPT_PATHS.has(p);
-  app.use((req, res, next) => (isExempt(req.path || '') ? next() : limiterMw(req, res, next)));
-  const cleanupTimer = setInterval(() => rateLimiter.cleanup(), 5 * 60 * 1000);
-  if (typeof cleanupTimer.unref === 'function') cleanupTimer.unref();
+  app.use(rateLimit({
+    windowMs,
+    limit: maxRequests,
+    standardHeaders: 'draft-7',
+    legacyHeaders: true, // keep X-RateLimit-* for existing dashboards
+    skip: (req) => isExempt(req.path || ''),
+    handler: (_req, res, _next, options) => {
+      res.status(options.statusCode).json({
+        status: 'error',
+        message: 'Too many requests',
+        retryAfter: Math.ceil(windowMs / 1000),
+      });
+    },
+  }));
   logger.info(`Rate limiter enabled: ${maxRequests} req / ${windowMs}ms per IP (socket.io + health exempt)`);
 } else {
   logger.warn('Rate limiter disabled (RATE_LIMIT_ENABLED=false)');
