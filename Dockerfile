@@ -3,7 +3,7 @@
 # copy only the runtime surface into the final image so the
 # image stays under ~400 MB instead of carrying tsc + dev deps.
 
-FROM node:22-alpine AS builder
+FROM node:22.24.0-alpine3.25 AS builder
 WORKDIR /app
 
 # Install full deps (incl. dev) for the tsc build
@@ -18,11 +18,14 @@ RUN npx tsc -p ./tsconfig.json
 RUN npm prune --omit=dev
 
 
-FROM node:22-alpine AS runtime
+FROM node:22.24.0-alpine3.25 AS runtime
 WORKDIR /app
 
-# curl needed for HEALTHCHECK; tini for proper PID-1 signal handling
-RUN apk add --no-cache curl tini
+# curl needed for HEALTHCHECK; tini for proper PID-1 signal handling.
+# The runtime only needs `node`, so the bundled npm/npx/corepack/yarn are removed.
+RUN apk upgrade --no-cache && apk add --no-cache curl tini \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-* \
+      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 
 ENV NODE_ENV=production \
     PORT=3100 \

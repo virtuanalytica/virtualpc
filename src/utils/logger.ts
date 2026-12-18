@@ -16,22 +16,22 @@ const currentLevel = (process.env.LOG_LEVEL || 'info') as LogLevel;
 const logger = {
   debug: (msg: string, data?: any) => {
     if (LOG_LEVELS.debug >= LOG_LEVELS[currentLevel]) {
-      console.debug(`[DEBUG] ${msg}`, data || '');
+      console.debug('[DEBUG] %s', msg, data || '');
     }
   },
   info: (msg: string, data?: any) => {
     if (LOG_LEVELS.info >= LOG_LEVELS[currentLevel]) {
-      console.log(`[INFO] ${msg}`, data || '');
+      console.log('[INFO] %s', msg, data || '');
     }
   },
   warn: (msg: string, data?: any) => {
     if (LOG_LEVELS.warn >= LOG_LEVELS[currentLevel]) {
-      console.warn(`[WARN] ${msg}`, data || '');
+      console.warn('[WARN] %s', msg, data || '');
     }
   },
   error: (msg: string, error?: any) => {
     if (LOG_LEVELS.error >= LOG_LEVELS[currentLevel]) {
-      console.error(`[ERROR] ${msg}`, error || '');
+      console.error('[ERROR] %s', msg, error || '');
     }
   }
 };

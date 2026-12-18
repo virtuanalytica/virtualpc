@@ -45,7 +45,7 @@ export class CacheManager {
         return null;
       }
     } catch (error) {
-      console.error(`Cache get error for ${key}:`, error);
+      console.error('Cache get error for %s:', key, error);
       return null;
     }
   }
@@ -67,7 +67,7 @@ export class CacheManager {
       this.stats.sets++;
       return true;
     } catch (error) {
-      console.error(`Cache set error for ${key}:`, error);
+      console.error('Cache set error for %s:', key, error);
       return false;
     }
   }

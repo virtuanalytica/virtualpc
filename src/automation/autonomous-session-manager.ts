@@ -294,7 +294,7 @@ ${nextActions.map(n => `  • ${n}`).join('\n')}
           );
         }
       }
-    }, this.session.sessionConfig.staleCheckInterval);
+    }, Math.min(Math.max(Number(this.session.sessionConfig.staleCheckInterval) || 10000, 1000), 600000));
   }
 
   /**
