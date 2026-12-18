@@ -1,0 +1,23 @@
+virtualpc
+Copyright 2026 VirtualV Holding B.V. and contributors
+
+Licensed under the Apache License, Version 2.0. See the LICENSE file.
+
+This repository includes third-party code that keeps its own licence and
+notices:
+
+  public/vendor/three/
+    three.js r160, Copyright 2010-2023 Three.js Authors, MIT licence
+    (SPDX header in three.module.js).
+    The addons/ tree is the three.js examples tree for r160. Each file keeps
+    its upstream licence header. Bundled libraries under addons/libs/ keep
+    their upstream licences, as stated in the file headers and READMEs
+    there. Those stated in the files include: opentype.js (MIT), Tween.js
+    (MIT), fflate (MIT), meshoptimizer (MIT), lil-gui (MIT), potpack (ISC),
+    surfaceNet (MIT) and ammo.js (zlib). Draco (addons/libs/draco), Basis
+    Universal (addons/libs/basis) and the MaterialX nodes
+    (addons/nodes/materialx, see DISCLAIMER.md there) are Apache-2.0.
+    For the other libraries, see the three.js r160 source tree.
+
+  contracts/AnchorRegistry.sol
+    Carries its own SPDX header (MIT), which is kept.
