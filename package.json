@@ -91,6 +91,10 @@
     "node": ">=18.20.0"
   },
   "overrides": {
-    "js-yaml": "^4.3.2"
+    "js-yaml": "^4.3.2",
+    "test-exclude": "^7.0.2",
+    "minimatch": "^11.0.8",
+    "glob": "^14.0.6",
+    "basic-ftp": "^6.2.4"
   }
 }
